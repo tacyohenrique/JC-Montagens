@@ -28,7 +28,7 @@ export default async function AdminLayout({
         <MobileAdminHeader />
 
         {/* Content Area */}
-        <div className="flex-1 overflow-y-auto bg-gray-100">
+        <div tabIndex={0} role="region" aria-label="Conteúdo do painel" className="flex-1 overflow-y-auto bg-gray-100">
           <div className="p-4 lg:p-6">{children}</div>
         </div>
       </main>

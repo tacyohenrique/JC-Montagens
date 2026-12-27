@@ -142,12 +142,12 @@ export default function AdminAvaliacoesPage() {
 
   return (
     <div>
-      <div className="flex items-center justify-between mb-8">
+      <div className="flex flex-wrap items-center justify-between gap-4 mb-8">
         <div>
           <h1 className="text-2xl font-bold text-gray-900">Avaliações</h1>
           <p className="text-gray-600 text-sm mt-1">Modere as avaliações recebidas</p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <button
             onClick={() => setShowFormulario(!showFormulario)}
             className="flex items-center gap-2 bg-amarelo text-black px-4 py-2 rounded-lg font-semibold hover:bg-yellow-400"
@@ -181,8 +181,9 @@ export default function AdminAvaliacoesPage() {
           <form onSubmit={handleAddAvaliacao} className="space-y-4">
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <label className="block text-sm font-semibold text-gray-900 mb-2">Nome *</label>
+                <label htmlFor="avaliacao-autorNome" className="block text-sm font-semibold text-gray-900 mb-2">Nome *</label>
                 <input
+                  id="avaliacao-autorNome"
                   type="text"
                   required
                   value={formData.autorNome}
@@ -191,8 +192,9 @@ export default function AdminAvaliacoesPage() {
                 />
               </div>
               <div>
-                <label className="block text-sm font-semibold text-gray-900 mb-2">Nota (1-5) *</label>
+                <label htmlFor="avaliacao-nota" className="block text-sm font-semibold text-gray-900 mb-2">Nota (1-5) *</label>
                 <select
+                  id="avaliacao-nota"
                   value={formData.nota}
                   onChange={(e) => setFormData({ ...formData, nota: parseInt(e.target.value) })}
                   className="w-full p-2 border border-gray-300 rounded-lg focus:outline-none focus:border-amarelo"
@@ -207,8 +209,9 @@ export default function AdminAvaliacoesPage() {
             </div>
 
             <div>
-              <label className="block text-sm font-semibold text-gray-900 mb-2">Texto</label>
+              <label htmlFor="avaliacao-texto" className="block text-sm font-semibold text-gray-900 mb-2">Texto</label>
               <textarea
+                id="avaliacao-texto"
                 value={formData.texto}
                 onChange={(e) => setFormData({ ...formData, texto: e.target.value })}
                 className="w-full p-2 border border-gray-300 rounded-lg focus:outline-none focus:border-amarelo min-h-24"
@@ -217,8 +220,9 @@ export default function AdminAvaliacoesPage() {
 
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <label className="block text-sm font-semibold text-gray-900 mb-2">Data</label>
+                <label htmlFor="avaliacao-data" className="block text-sm font-semibold text-gray-900 mb-2">Data</label>
                 <input
+                  id="avaliacao-data"
                   type="date"
                   value={formData.data}
                   onChange={(e) => setFormData({ ...formData, data: e.target.value })}
@@ -226,8 +230,9 @@ export default function AdminAvaliacoesPage() {
                 />
               </div>
               <div>
-                <label className="block text-sm font-semibold text-gray-900 mb-2">Fonte</label>
+                <label htmlFor="avaliacao-fonte" className="block text-sm font-semibold text-gray-900 mb-2">Fonte</label>
                 <select
+                  id="avaliacao-fonte"
                   value={formData.fonte}
                   onChange={(e) => setFormData({ ...formData, fonte: e.target.value })}
                   className="w-full p-2 border border-gray-300 rounded-lg focus:outline-none focus:border-amarelo"
@@ -240,8 +245,9 @@ export default function AdminAvaliacoesPage() {
             </div>
 
             <div>
-              <label className="block text-sm font-semibold text-gray-900 mb-2">URL da Foto</label>
+              <label htmlFor="avaliacao-fotoAutorUrl" className="block text-sm font-semibold text-gray-900 mb-2">URL da Foto</label>
               <input
+                id="avaliacao-fotoAutorUrl"
                 type="url"
                 value={formData.fotoAutorUrl}
                 onChange={(e) => setFormData({ ...formData, fotoAutorUrl: e.target.value })}
@@ -277,6 +283,7 @@ export default function AdminAvaliacoesPage() {
         >
           <h3 className="font-semibold text-gray-900 mb-4">Importar Avaliações via JSON</h3>
           <textarea
+            aria-label="Avaliações em JSON"
             value={importJson}
             onChange={(e) => setImportJson(e.target.value)}
             placeholder='[{"autorNome": "Maria", "nota": 5, "texto": "Excelente!", "data": "2026-03-22", "fonte": "google"}]'
@@ -332,10 +339,10 @@ export default function AdminAvaliacoesPage() {
               animate={{ opacity: 1, y: 0 }}
               className="bg-white p-6 rounded-lg border border-gray-200"
             >
-              <div className="flex justify-between items-start mb-3">
+              <div className="flex flex-wrap justify-between items-start gap-3 mb-3">
                 <div>
                   <h3 className="font-semibold text-gray-900">{av.autorNome}</h3>
-                  <div className="flex items-center gap-2 mt-1">
+                  <div className="flex flex-wrap items-center gap-2 mt-1">
                     <div className="flex gap-1">
                       {[...Array(5)].map((_, i) => (
                         <Star

@@ -111,8 +111,9 @@ export default function AdminSobrePage() {
       <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-6 space-y-6">
         {/* Título */}
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2">Título da Seção</label>
+          <label htmlFor="sobre_titulo" className="block text-sm font-medium text-gray-700 mb-2">Título da Seção</label>
           <input
+            id="sobre_titulo"
             type="text"
             value={formData.sobre_titulo}
             onChange={(e) => setFormData({ ...formData, sobre_titulo: e.target.value })}
@@ -123,8 +124,9 @@ export default function AdminSobrePage() {
 
         {/* Texto Principal */}
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2">Texto Principal</label>
+          <label htmlFor="sobre_texto" className="block text-sm font-medium text-gray-700 mb-2">Texto Principal</label>
           <textarea
+            id="sobre_texto"
             value={formData.sobre_texto}
             onChange={(e) => setFormData({ ...formData, sobre_texto: e.target.value })}
             className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-amarelo"
@@ -135,8 +137,9 @@ export default function AdminSobrePage() {
 
         {/* Missão */}
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2">Missão</label>
+          <label htmlFor="sobre_missao" className="block text-sm font-medium text-gray-700 mb-2">Missão</label>
           <textarea
+            id="sobre_missao"
             value={formData.sobre_missao}
             onChange={(e) => setFormData({ ...formData, sobre_missao: e.target.value })}
             className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-amarelo"
@@ -147,8 +150,9 @@ export default function AdminSobrePage() {
 
         {/* Visão */}
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2">Visão</label>
+          <label htmlFor="sobre_visao" className="block text-sm font-medium text-gray-700 mb-2">Visão</label>
           <textarea
+            id="sobre_visao"
             value={formData.sobre_visao}
             onChange={(e) => setFormData({ ...formData, sobre_visao: e.target.value })}
             className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-amarelo"
@@ -159,8 +163,9 @@ export default function AdminSobrePage() {
 
         {/* Valores */}
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2">Valores</label>
+          <label htmlFor="sobre_valores" className="block text-sm font-medium text-gray-700 mb-2">Valores</label>
           <textarea
+            id="sobre_valores"
             value={formData.sobre_valores}
             onChange={(e) => setFormData({ ...formData, sobre_valores: e.target.value })}
             className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-amarelo"
@@ -172,8 +177,9 @@ export default function AdminSobrePage() {
         {/* Estatísticas */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">Anos de Experiência</label>
+            <label htmlFor="sobre_anos_experiencia" className="block text-sm font-medium text-gray-700 mb-2">Anos de Experiência</label>
             <input
+              id="sobre_anos_experiencia"
               type="number"
               value={formData.sobre_anos_experiencia}
               onChange={(e) => setFormData({ ...formData, sobre_anos_experiencia: e.target.value })}
@@ -182,8 +188,9 @@ export default function AdminSobrePage() {
             />
           </div>
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">Número de Clientes Atendidos</label>
+            <label htmlFor="sobre_clientes_atendidos" className="block text-sm font-medium text-gray-700 mb-2">Número de Clientes Atendidos</label>
             <input
+              id="sobre_clientes_atendidos"
               type="number"
               value={formData.sobre_clientes_atendidos}
               onChange={(e) => setFormData({ ...formData, sobre_clientes_atendidos: e.target.value })}
@@ -195,8 +202,9 @@ export default function AdminSobrePage() {
 
         {/* Foto da Equipe */}
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2">URL da Foto da Equipe</label>
+          <label htmlFor="sobre_foto_equipe_url" className="block text-sm font-medium text-gray-700 mb-2">URL da Foto da Equipe</label>
           <input
+            id="sobre_foto_equipe_url"
             type="text"
             value={formData.sobre_foto_equipe_url}
             onChange={(e) => setFormData({ ...formData, sobre_foto_equipe_url: e.target.value })}
