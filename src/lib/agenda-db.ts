@@ -1,7 +1,8 @@
 import { and, eq, isNull, ne, or, sql } from 'drizzle-orm'
 import { db, type DB } from '@/lib/db'
-import { agendamentos, bloqueiosAgenda } from '@/lib/db/schema'
+import { agendamentos, bloqueiosAgenda, moveis, servicos } from '@/lib/db/schema'
 import { erroAgenda, horarioDoDia } from './agenda'
+import { dependeDoMovel, duracaoDoServico } from './pedido'
 
 type Transaction = Parameters<Parameters<DB['transaction']>[0]>[0]
 
@@ -26,6 +27,22 @@ export async function consultarAgenda(
   const bloqueios = await conexao.select().from(bloqueiosAgenda)
     .where(eq(bloqueiosAgenda.data, data))
   return { agendamentos: reservas, bloqueios }
+}
+
+/** Calcula a duração com os tempos cadastrados. Devolve null quando o móvel não existe mais. */
+export async function duracaoDoPedido(
+  conexao: Pick<DB, 'select'>, tipo: typeof servicos.$inferSelect['tipo'], movelId?: number | null
+): Promise<number | null> {
+  if (dependeDoMovel(tipo)) {
+    if (!movelId) return duracaoDoServico(tipo)
+    const [movel] = await conexao.select().from(moveis)
+      .where(and(eq(moveis.id, movelId), eq(moveis.ativo, true)))
+    return movel ? duracaoDoServico(tipo, movel) : null
+  }
+  // Mais de um serviço do mesmo tipo: reserva o maior tempo.
+  const cadastrados = await conexao.select({ tempo: servicos.tempoEstimadoMin }).from(servicos)
+    .where(and(eq(servicos.tipo, tipo), eq(servicos.ativo, true)))
+  return duracaoDoServico(tipo, null, Math.max(0, ...cadastrados.map(s => s.tempo ?? 0)))
 }
 
 export type AtualizacaoAgendamento = Partial<Pick<typeof agendamentos.$inferInsert,
