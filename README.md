@@ -101,9 +101,13 @@ Abra http://localhost:3000 e o painel em http://localhost:3000/admin/login. O ba
 | `npm run db:seed`     | Popular banco               |
 | `npm run db:studio`   | Drizzle Studio              |
 
+## Regras da agenda
+
+Ficam em `src/lib/constants.ts`, no bloco `AGENDAMENTO`: antecedência mínima (2 horas), até quantos dias à frente dá para agendar (90), pedidos por dia, intervalo entre serviços e o tempo reservado quando o móvel não está na lista. O tempo dos móveis e serviços cadastrados é editado no painel. Tudo segue o relógio do Recife.
+
 ## Testes
 
-`npm test` não precisa de banco. Ele cobre datas, telefones, agenda, formulário e o bloqueio das rotas administrativas para visitantes.
+`npm test` não precisa de banco. Ele cobre datas, telefones, agenda, duração e preço do pedido, formulário, limite de tentativas e o bloqueio das rotas administrativas para visitantes.
 
 `npm run test:api` cria agendamentos e avaliações fictícias. Use um PostgreSQL descartável, crie as tabelas com `npm run db:migrate` e inicie o site antes de rodar. O comando recusa endereços que não sejam locais.
 
