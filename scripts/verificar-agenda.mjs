@@ -175,7 +175,8 @@ try {
   const aposMontagem = await horarios(dia(7), 'tipoServico=montagem_desmontagem&movelId=' + movelId)
   assert.equal(aposMontagem.duracaoMin, 165)
   assert.equal(aposMontagem.slotsDisponiveis[0], '11:30')
-  assert.equal(aposMontagem.slotsDisponiveis.at(-1), '14:30', 'O serviço inteiro precisa caber no expediente')
+  // 13h30 + 2h45 de serviço + 30 minutos de intervalo ainda termina antes das 17h30
+  assert.equal(aposMontagem.slotsDisponiveis.at(-1), '13:30', 'O serviço inteiro precisa caber no expediente')
   console.log('ok a duração sai do cadastro e o serviço inteiro cabe no dia')
 
   const domingo = new Date(dia(7) + 'T00:00:00Z')
