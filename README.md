@@ -1,5 +1,7 @@
 # JC Montagem — Site Oficial
 
+**Português** · [English](README.en.md)
+
 Site profissional para a **JC Montagem**, empresa de montagem e desmontagem de móveis em Pernambuco.
 
 ## Stack Técnica
