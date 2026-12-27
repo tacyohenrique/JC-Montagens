@@ -1,18 +1,15 @@
 import { Calendar, Users, MessageSquare, Star, Package } from 'lucide-react'
+import { agoraNoRecife, somarDias } from '@/lib/agenda'
 import { db } from '@/lib/db'
 import { agendamentos, contatos, avaliacoes, moveis } from '@/lib/db/schema'
 import { eq, gte, sql } from 'drizzle-orm'
 import Link from 'next/link'
 
 export default async function AdminDashboard() {
-  const hoje = new Date().toISOString().split('T')[0]
-
-  const agora = new Date()
-  const diaSemana = agora.getDay()
-  const diff = diaSemana === 0 ? -6 : 1 - diaSemana
-  const segunda = new Date(agora)
-  segunda.setDate(agora.getDate() + diff)
-  const inicioSemana = segunda.toISOString().split('T')[0]
+  // O dia muda à meia-noite do Recife, não à do servidor
+  const { data: hoje } = agoraNoRecife()
+  const diaSemana = new Date(hoje + 'T00:00:00Z').getUTCDay()
+  const inicioSemana = somarDias(hoje, diaSemana === 0 ? -6 : 1 - diaSemana)
 
   const [
     agendamentosHoje,
