@@ -35,7 +35,12 @@ export const AGENDAMENTO = {
   maxPorDia: 5,
   intervaloEntreServicosMin: 30,
   antecedenciaMinimaCancelamentoHoras: 24,
-  taxaDomingo: 20,
+  // A empresa pode ajustar: com quanto tempo de antecedência e até quantos dias à frente dá para agendar
+  antecedenciaMinimaHoras: 2,
+  limiteDias: 90,
+  // Tempo reservado quando o móvel não está na lista (por montagem ou desmontagem) e nos outros serviços
+  duracaoPadraoMovelMin: 120,
+  duracaoPadraoServicoMin: 60,
 }
 
 export const CORES = {

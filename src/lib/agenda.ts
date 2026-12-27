@@ -36,6 +36,50 @@ export function horarioDoDia(data: string) {
   return HORARIOS.semana
 }
 
+/** Data e minutos do relógio no Recife, qualquer que seja o fuso do servidor ou do aparelho. */
+export function agoraNoRecife(agora = new Date()): { data: string; minutos: number } {
+  const partes = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'America/Recife', hourCycle: 'h23',
+    year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit',
+  }).formatToParts(agora)
+  const parte = (tipo: string) => partes.find(p => p.type === tipo)!.value
+  return {
+    data: `${parte('year')}-${parte('month')}-${parte('day')}`,
+    minutos: Number(parte('hour')) * 60 + Number(parte('minute')),
+  }
+}
+
+export function somarDias(data: string, dias: number): string {
+  const d = new Date(data + 'T00:00:00Z')
+  d.setUTCDate(d.getUTCDate() + dias)
+  return d.toISOString().slice(0, 10)
+}
+
+/** Primeiro e último dia que o site oferece. */
+export function periodoDaAgenda(agora = new Date()): { primeiro: string; ultimo: string } {
+  const { data } = agoraNoRecife(agora)
+  return { primeiro: data, ultimo: somarDias(data, AGENDAMENTO.limiteDias) }
+}
+
+/** Confere se o cliente ainda pode pedir este dia e, com a hora, este horário. */
+export function erroPrazo(data: string, horaInicio?: string, agora = new Date()): string | null {
+  const hoje = agoraNoRecife(agora)
+  const { ultimo } = periodoDaAgenda(agora)
+  if (data < hoje.data) return 'Esta data já passou. Escolha outra.'
+  if (data > ultimo) return `Dá para agendar até ${AGENDAMENTO.limiteDias} dias à frente. Escolha uma data mais próxima.`
+  if (horaInicio === undefined) return null
+
+  const dias = (Date.parse(data) - Date.parse(hoje.data)) / 86_400_000
+  const faltam = dias * 1440 + horaParaMinutos(horaInicio) - hoje.minutos
+  return faltam < AGENDAMENTO.antecedenciaMinimaHoras * 60
+    ? `Escolha um horário com pelo menos ${AGENDAMENTO.antecedenciaMinimaHoras} horas de antecedência.`
+    : null
+}
+
+export function taxaDoDia(data: string): number {
+  return horarioDoDia(data) === HORARIOS.domingo ? HORARIOS.domingo.taxaAdicional : 0
+}
+
 type Horario = { abertura: string; fechamento: string }
 type Reserva = { horaInicio: string; duracaoMin: number }
 type Bloqueio = { diaInteiro: boolean | null; horaInicio: string | null; horaFim: string | null }
