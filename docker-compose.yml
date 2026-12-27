@@ -15,6 +15,7 @@ services:
       - NEXTAUTH_SECRET=${NEXTAUTH_SECRET:?Defina NEXTAUTH_SECRET no arquivo .env}
       # Sem isto o login do painel responde erro dentro do contêiner
       - AUTH_TRUST_HOST=true
+      - PROXIES_CONFIAVEIS=${PROXIES_CONFIAVEIS:-1}
       - RESEND_API_KEY=${RESEND_API_KEY:-}
     depends_on:
       db:
