@@ -13,16 +13,19 @@ async function main() {
 
   const db = drizzle(pool)
 
-  console.log('Seeding database...')
-
-  // Create admin user from environment
+  // Administrador vindo do ambiente
   const adminEmail = process.env.SEED_ADMIN_EMAIL
   const adminPassword = process.env.SEED_ADMIN_PASSWORD
-  if (!adminEmail || !adminPassword) throw new Error('Set SEED_ADMIN_EMAIL and SEED_ADMIN_PASSWORD before seeding')
+  if (!adminEmail || !adminPassword) throw new Error('Defina SEED_ADMIN_EMAIL e SEED_ADMIN_PASSWORD.')
+  if (adminPassword.length < 10) throw new Error('A senha do administrador precisa de pelo menos 10 caracteres.')
   const hashedPassword = await bcrypt.hash(adminPassword, 12)
-  await db.insert(admins).values({ nome: 'Administrador', email: adminEmail, senhaHash: hashedPassword, ativo: true })
-  console.log('Admin user created')
-  // Seed sample furniture
+  const criado = await db
+    .insert(admins)
+    .values({ nome: 'Administrador', email: adminEmail.trim().toLowerCase(), senhaHash: hashedPassword, ativo: true })
+    .onConflictDoNothing()
+    .returning({ id: admins.id })
+  console.log(criado.length ? 'Administrador criado.' : 'Este administrador já existe; a senha não mudou.')
+  // Móveis de exemplo
   const moveisData = [
     { nome: 'Guarda-roupa 2 portas', slug: 'guarda-roupa-2-portas', categoria: 'quarto' as const, precoMontagemDe: '50.00', tempoMontagemMin: 60, ativo: true, destaque: false },
     { nome: 'Guarda-roupa 4 portas', slug: 'guarda-roupa-4-portas', categoria: 'quarto' as const, precoMontagemDe: '80.00', tempoMontagemMin: 90, ativo: true, destaque: true },
@@ -36,10 +39,10 @@ async function main() {
   ]
 
   for (const movel of moveisData) {
-    await db.insert(moveis).values(movel)
+    await db.insert(moveis).values(movel).onConflictDoNothing()
   }
 
-  console.log('Sample furniture seeded!')
+  console.log('Móveis de exemplo prontos.')
 
   // Avaliações devem ser cadastradas com dados reais; o seed não cria depoimentos.
 
@@ -65,9 +68,11 @@ async function main() {
       .onConflictDoNothing()
   }
 
-  console.log('Configurações iniciais seeded!')
-  console.log('\nSeed complete!')
+  console.log('Configurações iniciais prontas.')
   await pool.end()
 }
 
-main().catch(console.error)
+main().catch((error) => {
+  console.error(error instanceof Error ? error.message : error)
+  process.exit(1)
+})
