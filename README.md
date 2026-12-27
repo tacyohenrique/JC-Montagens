@@ -16,19 +16,21 @@ Site profissional para a **JC Montagem**, empresa de montagem e desmontagem de m
 
 ## Configuração Inicial
 
+Se você só quer ver o site funcionando, siga **Rodar com Docker**, mais abaixo. Os passos daqui são para mexer no código.
+
 ### 1. Instalar dependências
 
 Use o Node.js 24, indicado em `.nvmrc`.
 
 ```bash
-npm install
+npm ci
 ```
 
 ### 2. Configurar variáveis de ambiente
 
 ```bash
 cp .env.example .env.local
-# Edite .env.local com suas configurações
+# Edite .env.local: tire o # de DATABASE_URL e preencha NEXTAUTH_SECRET
 ```
 
 ### 3. Configurar banco de dados PostgreSQL
@@ -37,15 +39,17 @@ cp .env.example .env.local
 # Crie o banco de dados
 createdb jcmontagem
 
-# Gere as migrations
-npm run db:generate
-
-# Execute as migrations
+# Crie as tabelas
 npm run db:migrate
 
-# Defina SEED_ADMIN_EMAIL e SEED_ADMIN_PASSWORD no ambiente antes de popular os dados iniciais
+# Crie o administrador e os móveis de exemplo
+read -p 'E-mail do administrador: ' SEED_ADMIN_EMAIL
+read -sp 'Senha (10 caracteres ou mais): ' SEED_ADMIN_PASSWORD
+export SEED_ADMIN_EMAIL SEED_ADMIN_PASSWORD
 npm run db:seed
 ```
+
+Depois de mudar `src/lib/db/schema.ts`, rode `npm run db:generate` e guarde no commit a migração criada em `drizzle/migrations`. Um banco antigo, criado com `db:push`, já tem as tabelas e não aceita a primeira migração: comece com um banco novo.
 
 ### 4. Iniciar em desenvolvimento
 
@@ -57,16 +61,30 @@ npm run dev
 
 URL: http://localhost:3000/admin/login
 
-As credenciais do administrador são definidas por SEED_ADMIN_EMAIL e SEED_ADMIN_PASSWORD no ambiente ao executar o seed. Use uma senha forte e mantenha-a fora do repositório.
+Entre com o e-mail e a senha que você escolheu ao criar o administrador. Use uma senha forte e não a guarde no repositório.
 
-## Deploy com Docker
+## Rodar com Docker
+
+Só precisa do Docker; Node e PostgreSQL ficam dentro dos contêineres.
 
 ```bash
-cp .env.example .env.production
-docker-compose up -d
-docker-compose exec app npm run db:migrate
-docker-compose exec -e SEED_ADMIN_EMAIL="$SEED_ADMIN_EMAIL" -e SEED_ADMIN_PASSWORD="$SEED_ADMIN_PASSWORD" app npm run db:seed
+# 1. Crie o arquivo de configuração e preencha POSTGRES_PASSWORD e NEXTAUTH_SECRET
+cp .env.example .env
+
+# 2. Suba o site e o banco
+docker compose up -d --build --wait
+
+# 3. Crie as tabelas
+docker compose exec app node banco/migrate.cjs
+
+# 4. Crie o administrador e os móveis de exemplo
+read -p 'E-mail do administrador: ' SEED_ADMIN_EMAIL
+read -sp 'Senha (10 caracteres ou mais): ' SEED_ADMIN_PASSWORD
+export SEED_ADMIN_EMAIL SEED_ADMIN_PASSWORD
+docker compose exec -e SEED_ADMIN_EMAIL -e SEED_ADMIN_PASSWORD app node banco/seed.cjs
 ```
+
+Abra http://localhost:3000 e o painel em http://localhost:3000/admin/login. O banco só é visto pelo site: a porta dele não fica aberta no computador.
 
 ## Scripts
 
@@ -87,9 +105,9 @@ docker-compose exec -e SEED_ADMIN_EMAIL="$SEED_ADMIN_EMAIL" -e SEED_ADMIN_PASSWO
 
 `npm test` não precisa de banco. Ele cobre datas, telefones, agenda, formulário e o bloqueio das rotas administrativas para visitantes.
 
-`npm run test:api` cria agendamentos e avaliações fictícias. Use um PostgreSQL descartável, crie as tabelas com `npm run db:push` e inicie o site antes de rodar. O comando recusa endereços que não sejam locais.
+`npm run test:api` cria agendamentos e avaliações fictícias. Use um PostgreSQL descartável, crie as tabelas com `npm run db:migrate` e inicie o site antes de rodar. O comando recusa endereços que não sejam locais.
 
-O GitHub Actions executa esses testes, compila o site, inicia a imagem Docker e confere o peso das fotos a cada PR.
+O GitHub Actions executa esses testes, compila o site, segue os passos do Docker até entrar no painel e confere o peso das fotos a cada PR.
 
 ---
 
