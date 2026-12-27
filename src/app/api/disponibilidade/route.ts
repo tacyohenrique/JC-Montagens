@@ -1,30 +1,39 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/lib/db'
+import { lerId } from '@/lib/api-auth'
 import { AGENDAMENTO } from '@/lib/constants'
-import { consultarAgenda } from '@/lib/agenda-db'
-import { dataAgendaValida, erroAgenda, horarioDoDia, gerarHorarios, horaParaMinutos, minutosParaHora } from '@/lib/agenda'
+import { consultarAgenda, duracaoDoPedido } from '@/lib/agenda-db'
+import { dataAgendaValida, erroAgenda, erroPrazo, horarioDoDia, gerarHorarios, horaParaMinutos, minutosParaHora, taxaDoDia } from '@/lib/agenda'
+import { tipoServicoEnum } from '@/lib/db/schema'
 
 export async function GET(req: NextRequest) {
   try {
     const { searchParams } = new URL(req.url)
     const data = searchParams.get('data')
-    const duracao = Number(searchParams.get('duracao') ?? 60)
+    const tipo = tipoServicoEnum.enumValues.find(t => t === searchParams.get('tipoServico'))
+    const movelId = searchParams.get('movelId')
     if (!data || !dataAgendaValida(data)) {
       return NextResponse.json({ error: 'Data inválida' }, { status: 400 })
     }
-    if (!Number.isInteger(duracao) || duracao <= 0 || duracao > 1440) {
-      return NextResponse.json({ error: 'Duração inválida' }, { status: 400 })
+    if (!tipo || (movelId !== null && lerId(movelId) === null)) {
+      return NextResponse.json({ error: 'Serviço inválido' }, { status: 400 })
+    }
+    const foraDoPrazo = erroPrazo(data)
+    if (foraDoPrazo) return NextResponse.json({ error: foraDoPrazo }, { status: 400 })
+    const duracao = await duracaoDoPedido(db, tipo, movelId === null ? null : lerId(movelId))
+    if (duracao === null) {
+      return NextResponse.json({ error: 'Este móvel saiu da lista. Escolha outro.' }, { status: 400 })
     }
 
     const horario = horarioDoDia(data)
-    const taxaAdicional = 'taxaAdicional' in horario ? horario.taxaAdicional : 0
+    const taxaAdicional = taxaDoDia(data)
     const dia = await consultarAgenda(db, data)
     const motivo = dia.bloqueios.some(b => b.diaInteiro)
       ? 'Dia indisponível'
       : dia.agendamentos.length >= AGENDAMENTO.maxPorDia ? 'Dia lotado' : null
     const slotsDisponiveis = motivo ? [] :
       gerarHorarios(horario.abertura, horario.fechamento, 60)
-        .filter(slot => erroAgenda(horario, slot, duracao, dia) === null)
+        .filter(slot => !erroPrazo(data, slot) && !erroAgenda(horario, slot, duracao, dia))
 
     const slotsOcupados = new Set<string>()
     const ocupar = (inicio: number, fim: number) => {
@@ -44,6 +53,7 @@ export async function GET(req: NextRequest) {
       data,
       disponivel: slotsDisponiveis.length > 0,
       taxaAdicional,
+      duracaoMin: duracao,
       slotsDisponiveis,
       horario: { abertura: horario.abertura, fechamento: horario.fechamento },
       agendamentosRestantes: motivo ? 0 : AGENDAMENTO.maxPorDia - dia.agendamentos.length,

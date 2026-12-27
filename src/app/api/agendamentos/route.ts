@@ -2,11 +2,12 @@ import { NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
 import { db } from '@/lib/db'
 import { agendamentos } from '@/lib/db/schema'
-import { dataAgendaValida, erroAgenda, horarioDoDia, horaParaMinutos, minutosParaHora } from '@/lib/agenda'
-import { consultarAgenda, travarDia } from '@/lib/agenda-db'
+import { dataAgendaValida, erroAgenda, erroPrazo, horarioDoDia, horaParaMinutos, minutosParaHora, taxaDoDia } from '@/lib/agenda'
+import { consultarAgenda, duracaoDoPedido, travarDia } from '@/lib/agenda-db'
 import { AGENDAMENTO } from '@/lib/constants'
 import { checkRateLimit, getClientIP } from '@/lib/rateLimit'
 import { exigirAdmin } from '@/lib/api-auth'
+import { dependeDoMovel } from '@/lib/pedido'
 
 const agendamentoSchema = z.object({
   clienteNome: z.string()
@@ -33,8 +34,9 @@ const agendamentoSchema = z.object({
   descricaoCustomizada: z.string().max(500).optional(),
   dataServico: z.string().refine(dataAgendaValida, 'Data inválida'),
   horaInicio: z.string().regex(/^\d{2}:\d{2}$/, 'Formato: HH:MM'),
-  duracaoMin: z.number().int().positive().default(60),
   observacoes: z.string().max(500).optional(),
+}).refine((p) => (dependeDoMovel(p.tipoServico) && p.movelId) || (p.descricaoCustomizada ?? '').trim().length >= 10, {
+  error: 'Escolha um móvel da lista ou descreva o serviço com pelo menos 10 caracteres',
 })
 
 export async function POST(req: NextRequest) {
@@ -51,26 +53,25 @@ export async function POST(req: NextRequest) {
     const body = await req.json()
     const data = agendamentoSchema.parse(body)
 
-    // Validação 1: Data não pode ser passada
-    const dataServico = new Date(data.dataServico + 'T00:00:00')
-    const hoje = new Date()
-    hoje.setHours(0, 0, 0, 0)
-    if (dataServico < hoje) {
-      return NextResponse.json(
-        { error: 'Data não pode ser no passado' },
-        { status: 400 }
-      )
+    const foraDoPrazo = erroPrazo(data.dataServico, data.horaInicio)
+    if (foraDoPrazo) return NextResponse.json({ error: foraDoPrazo }, { status: 400 })
+
+    // O tempo reservado sai do cadastro, nunca do navegador
+    const movelId = dependeDoMovel(data.tipoServico) ? data.movelId ?? null : null
+    const duracaoMin = await duracaoDoPedido(db, data.tipoServico, movelId)
+    if (duracaoMin === null) {
+      return NextResponse.json({ error: 'Este móvel saiu da lista. Escolha outro.' }, { status: 400 })
     }
 
     // A verificação e a inserção precisam compartilhar a trava de dia.
     const reserva = await db.transaction(async tx => {
       await travarDia(tx, data.dataServico)
       const dia = await consultarAgenda(tx, data.dataServico)
-      const erro = erroAgenda(horarioDoDia(data.dataServico), data.horaInicio, data.duracaoMin, dia)
+      const erro = erroAgenda(horarioDoDia(data.dataServico), data.horaInicio, duracaoMin, dia)
       if (erro) return { erro } as const
 
       const horaFim = minutosParaHora(
-        horaParaMinutos(data.horaInicio) + data.duracaoMin + AGENDAMENTO.intervaloEntreServicosMin
+        horaParaMinutos(data.horaInicio) + duracaoMin + AGENDAMENTO.intervaloEntreServicosMin
       )
 
       const resultado = await tx.insert(agendamentos).values({
@@ -80,12 +81,13 @@ export async function POST(req: NextRequest) {
         clienteCidade: data.clienteCidade,
         clienteEndereco: [data.clienteEndereco, data.clienteComplemento].filter(Boolean).join(' - '),
         tipoServico: data.tipoServico,
-        movelId: data.movelId || null,
+        movelId,
         descricaoCustomizada: data.descricaoCustomizada || null,
         dataServico: data.dataServico,
         horaInicio: data.horaInicio,
         horaFim: horaFim,
-        duracaoMin: data.duracaoMin,
+        duracaoMin,
+        taxaDomingo: String(taxaDoDia(data.dataServico)),
         observacoes: data.observacoes || null,
         status: 'pendente',
         origem: 'site',

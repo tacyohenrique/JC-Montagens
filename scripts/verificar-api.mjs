@@ -45,7 +45,7 @@ const repetido = await chamar('POST', '/api/agendamentos', pedido)
 assert.equal(repetido.status, 400)
 console.log('ok  horário ocupado é recusado')
 
-const agenda = await chamar('GET', `/api/disponibilidade?data=${dataServico}&duracao=60`)
+const agenda = await chamar('GET', `/api/disponibilidade?data=${dataServico}&tipoServico=conserto`)
 assert.equal(agenda.status, 200)
 assert.ok(!agenda.dados.slotsDisponiveis.includes('08:30'))
 console.log('ok  horário ocupado sai da agenda')

@@ -17,6 +17,7 @@ const email = randomBytes(8).toString('hex') + '@example.invalid'
 const password = randomBytes(18).toString('hex')
 const ids = []
 const bloqueios = []
+let movelId
 let adminId
 let numeroIP = 0
 
@@ -68,31 +69,35 @@ function dia(semanas) {
   data.setUTCDate(data.getUTCDate() + semanas * 7)
   return data.toISOString().slice(0, 10)
 }
-function pedido(dataServico, horaInicio = '08:30', duracaoMin = 60) {
+// Um conserto reserva 60 minutos.
+function pedido(dataServico, horaInicio = '08:30', extras = {}) {
   return {
     tipoServico: 'conserto', descricaoCustomizada: 'Serviço fictício de teste',
-    dataServico, horaInicio, duracaoMin, clienteNome: marcador,
+    dataServico, horaInicio, clienteNome: marcador,
     clienteTelefone: '(81) 99999-9999', clienteEmail: '',
-    clienteCidade: 'recife', clienteEndereco: 'Rua de Teste, 100',
+    clienteCidade: 'recife', clienteEndereco: 'Rua de Teste, 100', ...extras,
   }
 }
-async function reservar(data, horario, duracao) {
-  const r = await chamar('POST', '/api/agendamentos', pedido(data, horario, duracao))
+async function reservar(data, horario, extras) {
+  const r = await chamar('POST', '/api/agendamentos', pedido(data, horario, extras))
   if (r.status === 200) ids.push(r.dados.agendamento.id)
   return r
 }
 async function status(id, status, admin = false) {
   return chamar('PATCH', '/api/' + (admin ? 'admin/' : '') + 'agendamentos/' + id, { status })
 }
-async function criar(data, horario, duracao) {
-  const r = await reservar(data, horario, duracao)
+async function criar(data, horario, extras) {
+  const r = await reservar(data, horario, extras)
   assert.equal(r.status, 200, JSON.stringify(r.dados))
   return r.dados.agendamento.id
 }
+async function horarios(data, servico = 'tipoServico=conserto') {
+  const r = await chamar('GET', '/api/disponibilidade?data=' + data + '&' + servico)
+  assert.equal(r.status, 200, JSON.stringify(r.dados))
+  return r.dados
+}
 async function disponivel(data, horario = '08:30') {
-  const r = await chamar('GET', '/api/disponibilidade?data=' + data + '&duracao=60')
-  assert.equal(r.status, 200)
-  return r.dados.slotsDisponiveis.includes(horario)
+  return (await horarios(data)).slotsDisponiveis.includes(horario)
 }
 
 try {
@@ -148,17 +153,52 @@ try {
   assert.equal((await status(bloqueada, 'confirmado', true)).status, 409)
   console.log('ok bloqueios totais e parciais impedem reativação')
 
-  const antiga = await criar(dia(6), '07:30', 30)
+  const antiga = await criar(dia(6), '07:30')
   assert.equal((await status(antiga, 'cancelado')).status, 200)
-  for (const horario of ['08:30', '09:30', '10:30', '11:30']) await criar(dia(6), horario, 30)
-  const ultimas = await Promise.all([reservar(dia(6), '12:30', 30), reservar(dia(6), '13:30', 30)])
+  for (const horario of ['09:00', '10:30', '12:00', '13:30']) await criar(dia(6), horario)
+  const ultimas = await Promise.all([reservar(dia(6), '07:30'), reservar(dia(6), '15:00')])
   assert.deepEqual(ultimas.map(r => r.status).sort(), [200, 400])
   assert.equal((await status(antiga, 'confirmado')).status, 409)
   console.log('ok capacidade diária é preservada com pedidos concorrentes e reativação')
+
+  movelId = (await pool.query(
+    `INSERT INTO moveis (nome, slug, categoria, tempo_montagem_min, tempo_desmontagem_min, preco_montagem_de)
+     VALUES ($1, $2, 'quarto', 120, 45, 150) RETURNING id`, [marcador, email.split('@')[0]]
+  )).rows[0].id
+  // O navegador manda uma duração falsa e o servidor precisa ignorar
+  const montagem = await reservar(dia(7), '08:30', { tipoServico: 'montagem', movelId, duracaoMin: 1 })
+  assert.equal(montagem.status, 200, JSON.stringify(montagem.dados))
+  assert.equal(montagem.dados.agendamento.duracaoMin, 120)
+  assert.equal(montagem.dados.agendamento.movelId, movelId)
+  // Das 8h30 às 10h30, mais 30 minutos de intervalo
+  assert.equal((await reservar(dia(7), '10:30')).status, 400)
+  const aposMontagem = await horarios(dia(7), 'tipoServico=montagem_desmontagem&movelId=' + movelId)
+  assert.equal(aposMontagem.duracaoMin, 165)
+  assert.equal(aposMontagem.slotsDisponiveis[0], '11:30')
+  assert.equal(aposMontagem.slotsDisponiveis.at(-1), '14:30', 'O serviço inteiro precisa caber no expediente')
+  console.log('ok a duração sai do cadastro e o serviço inteiro cabe no dia')
+
+  const domingo = new Date(dia(7) + 'T00:00:00Z')
+  domingo.setUTCDate(domingo.getUTCDate() + 4)
+  const noDomingo = await reservar(domingo.toISOString().slice(0, 10), '09:00')
+  assert.equal(noDomingo.status, 200, JSON.stringify(noDomingo.dados))
+  assert.equal(Number(noDomingo.dados.agendamento.taxaDomingo), 20)
+  assert.equal(Number(montagem.dados.agendamento.taxaDomingo), 0)
+  console.log('ok a taxa de domingo fica guardada no pedido')
+
+  for (const dias of [-1, 91, 3650]) {
+    const longe = new Date(Date.now() + dias * 86_400_000).toISOString().slice(0, 10)
+    assert.equal((await reservar(longe)).status, 400)
+    assert.equal((await chamar('GET', '/api/disponibilidade?tipoServico=conserto&data=' + longe)).status, 400)
+  }
+  assert.equal((await reservar(dia(8), '08:30', { descricaoCustomizada: '' })).status, 400)
+  assert.equal((await reservar(dia(8), '08:30', { tipoServico: 'montagem', movelId: 999999999 })).status, 400)
+  console.log('ok recusa data fora do prazo, pedido sem descrição e móvel que não existe')
 } finally {
   // Marcador exclusivo também cobre um pedido gravado cuja resposta tenha falhado.
   await pool.query('DELETE FROM agendamentos WHERE cliente_nome = $1', [marcador])
   if (bloqueios.length) await pool.query('DELETE FROM bloqueios_agenda WHERE id = ANY($1::int[])', [bloqueios])
+  if (movelId) await pool.query('DELETE FROM moveis WHERE id = $1', [movelId])
   if (adminId) await pool.query('DELETE FROM admins WHERE id = $1', [adminId])
   await pool.end()
 }
