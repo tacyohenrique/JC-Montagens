@@ -1,15 +1,20 @@
-import NextAuth from 'next-auth'
+import NextAuth, { CredentialsSignin } from 'next-auth'
 import Credentials from 'next-auth/providers/credentials'
 import bcrypt from 'bcryptjs'
 import { db } from '@/lib/db'
 import { admins } from '@/lib/db/schema'
-import { eq } from 'drizzle-orm'
+import { eq, sql } from 'drizzle-orm'
 import { z } from 'zod'
+import { checkRateLimit, getClientIP, limparRateLimit } from '@/lib/rateLimit'
 
 const loginSchema = z.object({
-  email: z.string().email(),
+  email: z.string().trim().toLowerCase().email(),
   password: z.string().min(6),
 })
+
+class MuitasTentativas extends CredentialsSignin {
+  code = 'muitas-tentativas'
+}
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
   providers: [
@@ -19,29 +24,28 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         email: { label: 'Email', type: 'email' },
         password: { label: 'Senha', type: 'password' },
       },
-      async authorize(credentials) {
-        try {
-          const { email, password } = loginSchema.parse(credentials)
+      async authorize(credentials, request) {
+        const dados = loginSchema.safeParse(credentials)
+        if (!dados.success) return null
+        const { email, password } = dados.data
 
-          const [admin] = await db
-            .select()
-            .from(admins)
-            .where(eq(admins.email, email))
-            .limit(1)
+        const ip = getClientIP(request)
+        const [porRede, porConta] = await Promise.all([
+          checkRateLimit(ip, 'login'),
+          checkRateLimit(email, 'loginConta'),
+        ])
+        if (!porRede.allowed || !porConta.allowed) throw new MuitasTentativas()
 
-          if (!admin || !admin.ativo) return null
+        const [admin] = await db
+          .select()
+          .from(admins)
+          .where(eq(sql`lower(${admins.email})`, email))
+          .limit(1)
+        if (!admin?.ativo || !(await bcrypt.compare(password, admin.senhaHash))) return null
 
-          const passwordMatch = await bcrypt.compare(password, admin.senhaHash)
-          if (!passwordMatch) return null
-
-          return {
-            id: String(admin.id),
-            name: admin.nome,
-            email: admin.email,
-          }
-        } catch {
-          return null
-        }
+        limparRateLimit(ip, 'login')
+        limparRateLimit(email, 'loginConta')
+        return { id: String(admin.id), name: admin.nome, email: admin.email }
       },
     }),
   ],
@@ -66,8 +70,19 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     async jwt({ token, user }) {
       if (user) {
         token.id = user.id
+        return token
       }
-      return token
+      // Um administrador desativado perde o acesso no próximo clique, não só quando a sessão vence
+      try {
+        const [admin] = await db
+          .select({ ativo: admins.ativo })
+          .from(admins)
+          .where(eq(admins.id, Number(token.id)))
+        return admin?.ativo ? token : null
+      } catch {
+        // Banco fora do ar: nada no painel funciona, mas a sessão não precisa ser jogada fora
+        return token
+      }
     },
     async session({ session, token }) {
       if (token && session.user) {

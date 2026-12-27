@@ -26,14 +26,18 @@ export default function AdminLoginPage() {
         redirect: false,
       })
 
-      if (result?.error) {
-        setError('Email ou senha incorretos.')
+      if (result?.code === 'muitas-tentativas') {
+        setError('Muitas tentativas de entrar. Espere 15 minutos e tente de novo.')
+      } else if (result?.error === 'CredentialsSignin') {
+        setError('E-mail ou senha incorretos.')
+      } else if (result?.error) {
+        setError('Não conseguimos entrar agora. Tente de novo em alguns minutos.')
       } else {
         router.push('/admin')
         router.refresh()
       }
     } catch {
-      setError('Erro ao fazer login. Tente novamente.')
+      setError('Sem conexão. Confira a internet e tente de novo.')
     } finally {
       setLoading(false)
     }
@@ -61,11 +65,13 @@ export default function AdminLoginPage() {
 
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
-              <label className="block text-sm font-medium text-gray-400 mb-1">Email</label>
+              <label htmlFor="email" className="block text-sm font-medium text-gray-400 mb-1">E-mail</label>
               <div className="relative">
                 <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500" />
                 <input
+                  id="email"
                   type="email"
+                  autoComplete="username"
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
@@ -76,11 +82,13 @@ export default function AdminLoginPage() {
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-gray-400 mb-1">Senha</label>
+              <label htmlFor="senha" className="block text-sm font-medium text-gray-400 mb-1">Senha</label>
               <div className="relative">
                 <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500" />
                 <input
+                  id="senha"
                   type={showPassword ? 'text' : 'password'}
+                  autoComplete="current-password"
                   required
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
