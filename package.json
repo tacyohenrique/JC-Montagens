@@ -8,6 +8,7 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
+    "build:banco": "esbuild src/lib/db/migrate.ts src/lib/db/seed.ts --bundle --platform=node --external:pg-native --outdir=banco --out-extension:.js=.cjs",
     "start": "next start",
     "lint": "eslint .",
     "typecheck": "next typegen && tsc --noEmit",
@@ -47,6 +48,7 @@
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "drizzle-kit": "^0.31.11",
+    "esbuild": "^0.25.12",
     "eslint": "^9",
     "eslint-config-next": "16.5.3",
     "postcss": "^8",
