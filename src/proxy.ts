@@ -1,25 +1,13 @@
 import { NextResponse } from 'next/server'
-import type { NextRequest } from 'next/server'
-import { getToken } from 'next-auth/jwt'
+import { auth } from '@/lib/auth'
 
-export async function proxy(req: NextRequest) {
-  const { pathname } = req.nextUrl
-
-  if (pathname.startsWith('/admin') && !pathname.startsWith('/admin/login')) {
-    const token = await getToken({
-      req,
-      secret: process.env.NEXTAUTH_SECRET,
-    })
-
-    if (!token) {
-      const loginUrl = new URL('/admin/login', req.url)
-      return NextResponse.redirect(loginUrl)
-    }
+// As rotas de API conferem a sessão com exigirAdmin
+export const proxy = auth((req) => {
+  if (!req.auth && !req.nextUrl.pathname.startsWith('/admin/login')) {
+    return NextResponse.redirect(new URL('/admin/login', req.nextUrl))
   }
-
-  return NextResponse.next()
-}
+})
 
 export const config = {
-  matcher: ['/admin/:path*', '/api/admin/:path*'],
+  matcher: ['/admin/:path*'],
 }

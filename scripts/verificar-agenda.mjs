@@ -194,6 +194,34 @@ try {
   assert.equal((await reservar(dia(8), '08:30', { descricaoCustomizada: '' })).status, 400)
   assert.equal((await reservar(dia(8), '08:30', { tipoServico: 'montagem', movelId: 999999999 })).status, 400)
   console.log('ok recusa data fora do prazo, pedido sem descrição e móvel que não existe')
+
+  // Login: limite por rede, sem confiar no começo do cabeçalho, e sessão que cai com a conta
+  let tentativa = 0
+  const entrar = async (senha, rede) => {
+    const { csrfToken } = await (await fetch(new URL('/api/auth/csrf', base), {
+      headers: { Cookie: [...cookies.values()].join('; ') },
+    })).json()
+    const r = await fetch(new URL('/api/auth/callback/credentials', base), {
+      method: 'POST',
+      redirect: 'manual',
+      headers: {
+        'Content-Type': 'application/x-www-form-urlencoded',
+        'X-Forwarded-For': `10.0.0.${++tentativa}, ${rede}`,
+        Cookie: [...cookies.values()].join('; '),
+      },
+      body: new URLSearchParams({ csrfToken, email: email.toUpperCase(), password: senha, callbackUrl: base.href }),
+    })
+    return new URL(r.headers.get('location'), base).searchParams.get('code') ?? 'entrou'
+  }
+  for (let i = 0; i < 5; i++) assert.equal(await entrar('senha-errada', '203.0.113.1'), 'credentials')
+  assert.equal(await entrar(password, '203.0.113.1'), 'muitas-tentativas')
+  assert.equal(await entrar(password, '203.0.113.2'), 'entrou')
+  console.log('ok login limitado por rede e e-mail aceito em maiúsculas')
+
+  assert.equal((await chamar('GET', '/api/agendamentos')).status, 200)
+  await pool.query('UPDATE admins SET ativo = false WHERE id = $1', [adminId])
+  assert.equal((await chamar('GET', '/api/agendamentos')).status, 401)
+  console.log('ok conta desativada perde a sessão na hora')
 } finally {
   // Marcador exclusivo também cobre um pedido gravado cuja resposta tenha falhado.
   await pool.query('DELETE FROM agendamentos WHERE cliente_nome = $1', [marcador])
