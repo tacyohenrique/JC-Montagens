@@ -27,6 +27,7 @@ const vazio = {
 }
 
 const colunas = ['Serviço', 'Tipo', 'Preço', 'Tempo', 'Situação', 'Destaque']
+const NO_CELULAR = ['Serviço', 'Preço']
 const cabecalho = 'px-4 py-3 text-xs font-semibold text-gray-600 uppercase tracking-wider'
 
 export default function AdminServicosPage() {
@@ -78,7 +79,8 @@ export default function AdminServicosPage() {
             <thead className="bg-gray-50 border-b border-gray-100">
               <tr>
                 {colunas.map((coluna) => (
-                  <th key={coluna} className={cabecalho}>{coluna}</th>
+                  // No celular ficam nome, preço e ações; o resto vai para baixo do nome
+                  <th key={coluna} className={`${cabecalho} ${NO_CELULAR.includes(coluna) ? '' : 'hidden md:table-cell'}`}>{coluna}</th>
                 ))}
                 <th className={`${cabecalho} text-right`}>Ações</th>
               </tr>
@@ -86,17 +88,22 @@ export default function AdminServicosPage() {
             <tbody>
               {visiveis.map((servico) => (
                 <tr key={servico.id} className="border-b border-gray-100 hover:bg-gray-50">
-                  <td className="px-4 py-3 font-medium text-gray-900">{servico.nome}</td>
-                  <td className="px-4 py-3">{TIPOS[servico.tipo]}</td>
-                  <td className="px-4 py-3 whitespace-nowrap">
+                  <td className="px-4 py-3 font-medium text-gray-900">
+                    {servico.nome}
+                    <span className="block md:hidden text-xs font-normal text-gray-600">
+                      {[TIPOS[servico.tipo], servico.tempoEstimadoMin ? `${servico.tempoEstimadoMin} min` : 'Sem estimativa', !servico.ativo && 'Inativo', servico.destaque && 'Destaque'].filter(Boolean).join(' • ')}
+                    </span>
+                  </td>
+                  <td className="hidden md:table-cell px-4 py-3">{TIPOS[servico.tipo]}</td>
+                  <td className="px-4 py-3 md:whitespace-nowrap">
                     {servico.precoDe ? formatCurrency(servico.precoDe) : 'A combinar'}
                     {servico.precoAte && ` a ${formatCurrency(servico.precoAte)}`}
                   </td>
-                  <td className="px-4 py-3 whitespace-nowrap">
+                  <td className="hidden md:table-cell px-4 py-3 whitespace-nowrap">
                     {servico.tempoEstimadoMin ? `${servico.tempoEstimadoMin} min` : 'Sem estimativa'}
                   </td>
-                  <td className="px-4 py-3"><Etiqueta ligada={servico.ativo} sim="Ativo" nao="Inativo" /></td>
-                  <td className="px-4 py-3">
+                  <td className="hidden md:table-cell px-4 py-3"><Etiqueta ligada={servico.ativo} sim="Ativo" nao="Inativo" /></td>
+                  <td className="hidden md:table-cell px-4 py-3">
                     <Etiqueta ligada={servico.destaque} sim="Sim" nao="Não" cor="bg-yellow-100 text-yellow-800" />
                   </td>
                   <td className="px-4 py-3">
