@@ -5,6 +5,7 @@ import { motion } from 'framer-motion'
 import { Calendar, Clock, User, Phone, MapPin, Trash2 } from 'lucide-react'
 import { format } from 'date-fns'
 import { ptBR } from 'date-fns/locale'
+import { CIDADES, servicoPorId, textoDaDuracao } from '@/lib/pedido'
 
 interface Agendamento {
   id: number
@@ -18,8 +19,11 @@ interface Agendamento {
   horaInicio: string
   horaFim: string
   duracaoMin: number
+  movelNome?: string | null
+  descricaoCustomizada?: string | null
+  taxaDomingo?: string | null
   status: string
-  observacoes?: string
+  observacoes?: string | null
   createdAt: string
 }
 
@@ -220,12 +224,15 @@ export default function AdminAgendamentosPage() {
                       <p className="font-semibold text-gray-900">
                         {format(new Date(ag.dataServico + 'T00:00:00'), 'dd/MM/yyyy', { locale: ptBR })}
                       </p>
-                      <p className="text-sm text-gray-600">{ag.horaInicio} - {ag.horaFim}</p>
+                      <p className="text-sm text-gray-600">{ag.horaInicio.slice(0, 5)} às {ag.horaFim.slice(0, 5)}</p>
                     </div>
                     <div>
                       <p className="text-xs text-gray-600 uppercase">Serviço</p>
-                      <p className="font-semibold text-gray-900 capitalize">{ag.tipoServico}</p>
-                      <p className="text-sm text-gray-600">{ag.duracaoMin} minutos</p>
+                      <p className="font-semibold text-gray-900">{servicoPorId(ag.tipoServico)?.nome ?? ag.tipoServico}</p>
+                      <p className="text-sm text-gray-600">{textoDaDuracao(ag.duracaoMin)}</p>
+                      {Number(ag.taxaDomingo) > 0 && (
+                        <p className="text-sm text-gray-600">+ R$ {Number(ag.taxaDomingo)} de domingo</p>
+                      )}
                     </div>
                     <div>
                       <p className="text-xs text-gray-600 uppercase">Status</p>
@@ -235,10 +242,19 @@ export default function AdminAgendamentosPage() {
                     </div>
                   </div>
 
-                  <div className="flex items-center justify-between pt-3 border-t">
-                    <div className="flex items-center gap-2 text-sm text-gray-600">
-                      <MapPin className="w-4 h-4" />
-                      {ag.clienteEndereco}
+                  {(ag.movelNome || ag.descricaoCustomizada || ag.observacoes) && (
+                    <div className="mb-3 text-sm text-gray-700 space-y-1 break-words">
+                      {(ag.movelNome || ag.descricaoCustomizada) && (
+                        <p><strong>O que fazer:</strong> {ag.movelNome || ag.descricaoCustomizada}</p>
+                      )}
+                      {ag.observacoes && <p><strong>Observações:</strong> {ag.observacoes}</p>}
+                    </div>
+                  )}
+
+                  <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t">
+                    <div className="flex items-center gap-2 text-sm text-gray-600 min-w-0">
+                      <MapPin className="w-4 h-4 flex-shrink-0" />
+                      {ag.clienteEndereco}, {CIDADES[ag.clienteCidade] ?? ag.clienteCidade}
                     </div>
                     <div className="flex gap-2">
                       <select
@@ -330,7 +346,7 @@ export default function AdminAgendamentosPage() {
                   <div key={ag.id} className="p-3 bg-gray-50 rounded-lg text-sm">
                     <p className="font-semibold text-gray-900">{ag.clienteNome}</p>
                     <p className="text-xs text-gray-600">
-                      {format(new Date(ag.dataServico + 'T00:00:00'), 'dd/MM')} às {ag.horaInicio}
+                      {format(new Date(ag.dataServico + 'T00:00:00'), 'dd/MM')} às {ag.horaInicio.slice(0, 5)}
                     </p>
                     <span className={`inline-block mt-1 px-2 py-0.5 rounded text-xs font-semibold ${statusColors[ag.status]}`}>
                       {statusLabels[ag.status]}

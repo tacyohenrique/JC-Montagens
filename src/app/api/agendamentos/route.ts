@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
 import { db } from '@/lib/db'
-import { agendamentos } from '@/lib/db/schema'
+import { eq, getTableColumns } from 'drizzle-orm'
+import { agendamentos, moveis } from '@/lib/db/schema'
 import { dataAgendaValida, erroAgenda, erroPrazo, horarioDoDia, horaParaMinutos, minutosParaHora, taxaDoDia } from '@/lib/agenda'
 import { consultarAgenda, duracaoDoPedido, travarDia } from '@/lib/agenda-db'
 import { AGENDAMENTO } from '@/lib/constants'
@@ -125,7 +126,10 @@ export async function GET(req: NextRequest) {
     const negado = await exigirAdmin()
     if (negado) return negado
 
-    const results = await db.select().from(agendamentos)
+    const results = await db
+      .select({ ...getTableColumns(agendamentos), movelNome: moveis.nome })
+      .from(agendamentos)
+      .leftJoin(moveis, eq(agendamentos.movelId, moveis.id))
     return NextResponse.json({ data: results })
   } catch (error) {
     return NextResponse.json({ error: 'Erro interno' }, { status: 500 })
