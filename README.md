@@ -102,3 +102,5 @@ Este repositório é uma importação do snapshot local, não uma validação de
 - Confirme avaliações e estatísticas estáticas antes de colocar o site no ar; o portfólio ainda usa placeholders.
 - A página de montadores foi testada sem PostgreSQL e usa fallback para fotos. Teste a integração com o banco e os fluxos dependentes dele em um ambiente configurado.
 - Revise as credenciais existentes e a configuração de produção antes do deploy.
+
+[Trello público](https://trello.com/b/5q8ZUHd2)
