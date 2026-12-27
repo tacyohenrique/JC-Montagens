@@ -61,3 +61,9 @@ export function textoDaDuracao(minutos: number): string {
   if (!horas) return `${resto} min`
   return resto ? `${horas}h${String(resto).padStart(2, '0')}` : `${horas}h`
 }
+
+export const CIDADES: Record<string, string> = {
+  jaboatao: 'Jaboatão dos Guararapes',
+  recife: 'Recife',
+  cabo: 'Cabo de Santo Agostinho',
+}
