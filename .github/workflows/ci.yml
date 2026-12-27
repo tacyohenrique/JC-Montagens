@@ -69,8 +69,12 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
-      - name: Criar as tabelas no banco descartável
-        run: npx drizzle-kit push --force
+      - name: Criar as tabelas pelas migrações
+        run: npm run db:migrate
+      - name: Conferir se as migrações acompanham o esquema
+        run: |
+          npx drizzle-kit generate --name faltou
+          test -z "$(git status --porcelain drizzle)"
       - run: npm run build
       - name: Percorrer a API
         run: |
@@ -115,15 +119,26 @@ jobs:
           tags: jc-montagem:teste
           cache-from: type=gha
           cache-to: type=gha,mode=max
-      - name: Iniciar o container e conferir a resposta
+      - name: Seguir o README até entrar no painel
         run: |
-          docker run -d --name jc -p 127.0.0.1:3000:3000 jc-montagem:teste
-          for _ in $(seq 30); do
-            curl -sf http://127.0.0.1:3000/api/health && exit 0
-            sleep 1
-          done
-          docker logs jc
-          exit 1
+          docker tag jc-montagem:teste jc-montagem:local
+          printf 'POSTGRES_PASSWORD=%s\nNEXTAUTH_SECRET=%s\n' "$(openssl rand -hex 24)" "$(openssl rand -hex 32)" > .env
+          SEED_ADMIN_EMAIL="painel@example.invalid"
+          SEED_ADMIN_PASSWORD="$(openssl rand -hex 12)"
+          export SEED_ADMIN_EMAIL SEED_ADMIN_PASSWORD
+          docker compose up -d --no-build --wait
+          docker compose exec -T app node banco/migrate.cjs
+          docker compose exec -T -e SEED_ADMIN_EMAIL -e SEED_ADMIN_PASSWORD app node banco/seed.cjs
+          # Repetir não pode falhar nem duplicar
+          docker compose exec -T app node banco/migrate.cjs
+          docker compose exec -T -e SEED_ADMIN_EMAIL -e SEED_ADMIN_PASSWORD app node banco/seed.cjs
+          node scripts/verificar-painel.mjs
+          if docker compose port db 5432 2>/dev/null | grep -qE ':[1-9]'; then
+            echo "O banco não pode ficar aberto para fora"; exit 1
+          fi
+      - name: Mostrar o log dos contêineres
+        if: failure()
+        run: docker compose logs --no-color
 
   workflows:
     name: Sintaxe dos workflows
